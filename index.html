@@ -1,0 +1,1663 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b12">
+  <meta name="description" content="FORM Studio: anaglif stereoskopi, 3D parça düzenleme ve kamera tabanlı hareket kontrolü.">
+  <title>FORM Studio — Spatial Lab</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #070b12;
+      color: #edf4f6;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --panel: rgba(15, 22, 32, .94);
+      --panel-soft: rgba(17, 26, 37, .82);
+      --line: rgba(157, 184, 201, .16);
+      --muted: #8b99a7;
+      --cyan: #70f4e3;
+      --blue: #70a9ff;
+      --red: #ff5164;
+      --green: #81e5c4;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 68% 30%, rgba(12, 89, 113, .16), transparent 38rem),
+        radial-gradient(ellipse at 10% 0%, rgba(74, 81, 135, .12), transparent 32rem),
+        #070b12;
+    }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, canvas:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+    }
+
+    .app-shell { width: min(1540px, 100%); min-height: 100vh; margin: auto; padding: 0 34px 30px; }
+    .topbar {
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; color: #eff8fa; text-decoration: none; font-size: 13px; font-weight: 780; letter-spacing: .18em; }
+    .brand-mark {
+      width: 31px; height: 31px; display: grid; place-items: center;
+      border: 1px solid rgba(112,244,227,.55); border-radius: 9px;
+      color: var(--cyan); box-shadow: inset 0 0 15px rgba(112,244,227,.1), 0 0 18px rgba(112,244,227,.08);
+    }
+    .brand-mark svg { width: 18px; height: 18px; }
+    .brand small { color: #778595; font-size: 9px; font-weight: 500; letter-spacing: .2em; }
+    .topbar-right { display: flex; align-items: center; gap: 14px; }
+    .system-pill, .mode-pill {
+      min-height: 28px; padding: 0 10px; display: inline-flex; align-items: center; gap: 7px;
+      border: 1px solid var(--line); border-radius: 999px; color: #a4b3bd; background: rgba(255,255,255,.018);
+      font-size: 9px; letter-spacing: .09em; text-transform: uppercase;
+    }
+    .status-light { width: 6px; height: 6px; border-radius: 50%; background: #7993a1; }
+    .status-light.ready { background: var(--green); box-shadow: 0 0 9px var(--green); }
+    .status-light.busy { background: #ffd47b; box-shadow: 0 0 9px #ffd47b; }
+    .status-light.live { background: var(--cyan); box-shadow: 0 0 9px var(--cyan); }
+    .icon-button {
+      width: 35px; height: 35px; padding: 0; display: grid; place-items: center;
+      border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.025);
+      color: #c3d0d7; cursor: pointer; transition: .18s ease;
+    }
+    .icon-button:hover { border-color: rgba(112,244,227,.5); color: var(--cyan); background: rgba(112,244,227,.06); }
+    .icon-button svg { width: 16px; height: 16px; }
+
+    .intro-row { padding: 25px 0 19px; display: flex; justify-content: space-between; align-items: end; gap: 24px; }
+    .eyebrow { margin-bottom: 9px; color: var(--cyan); font-size: 9px; font-weight: 730; letter-spacing: .23em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(26px, 3vw, 39px); font-weight: 540; letter-spacing: -.055em; line-height: 1.08; }
+    h1 span { color: transparent; background: linear-gradient(95deg, #72f5e1, #a5c9ff); background-clip: text; -webkit-background-clip: text; }
+    .intro-copy { max-width: 520px; margin: 9px 0 0; color: #96a4b1; font-size: 11px; line-height: 1.6; }
+    .upload-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .button {
+      min-height: 36px; padding: 0 12px; display: inline-flex; justify-content: center; align-items: center; gap: 8px;
+      border: 1px solid transparent; border-radius: 7px; cursor: pointer; font-size: 10px; font-weight: 650;
+      transition: transform .18s ease, border-color .18s ease, background .18s ease, opacity .18s ease;
+    }
+    .button:hover { transform: translateY(-1px); }
+    .button:disabled { opacity: .56; cursor: wait; transform: none; }
+    .button svg { width: 14px; height: 14px; }
+    .button-primary { color: #071311; background: linear-gradient(110deg, #6de8d7, #8ceaf0); box-shadow: 0 5px 18px rgba(112,244,227,.12); }
+    .button-secondary { color: #d3dde3; border-color: rgba(155,181,198,.22); background: rgba(255,255,255,.03); }
+    .button-secondary:hover { border-color: rgba(112,244,227,.5); background: rgba(112,244,227,.06); }
+    .button-danger { color: #ffc1c8; border-color: rgba(255,81,100,.25); background: rgba(255,81,100,.06); }
+    .button-small { min-height: 30px; padding: 0 9px; font-size: 9px; }
+    input[type=file] { display: none; }
+
+    .studio-layout { display: grid; grid-template-columns: minmax(0, 1fr) 294px; gap: 13px; align-items: stretch; }
+    .viewer-column { min-width: 0; }
+    .viewer-toolbar {
+      min-height: 42px; padding: 0 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      border: 1px solid var(--line); border-bottom: 0; border-radius: 11px 11px 0 0; background: rgba(12,18,27,.88);
+    }
+    .viewer-name { display: flex; align-items: center; gap: 8px; color: #d9e3e7; font-size: 10px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; }
+    .viewer-name svg { width: 14px; height: 14px; color: var(--cyan); }
+    .viewer-toolbar-right { display: flex; align-items: center; gap: 8px; }
+    .view-switch { padding: 3px; display: inline-flex; gap: 2px; border: 1px solid var(--line); border-radius: 7px; background: rgba(0,0,0,.2); }
+    .view-button { min-height: 24px; padding: 0 8px; border: 0; border-radius: 5px; background: transparent; color: #8998a5; cursor: pointer; font-size: 8px; }
+    .view-button[aria-pressed=true] { color: #051311; background: #79eadd; }
+    .canvas-wrap {
+      position: relative; height: clamp(390px, 49vw, 570px); min-height: 340px; overflow: hidden; isolation: isolate;
+      border: 1px solid var(--line); border-radius: 0 0 11px 11px; background: #070f17;
+      box-shadow: inset 0 0 90px rgba(0,0,0,.43), 0 20px 55px rgba(0,0,0,.18);
+    }
+    .canvas-wrap::before {
+      position: absolute; z-index: 1; inset: 0; content: ""; pointer-events: none;
+      background: radial-gradient(ellipse at 50% 46%, transparent 30%, rgba(3,8,14,.32) 100%);
+    }
+    #sceneCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    #sceneCanvas:active { cursor: grabbing; }
+    .viewport-grid {
+      position: absolute; z-index: 0; inset: 0; opacity: .19; pointer-events: none;
+      background-image: linear-gradient(rgba(99,175,187,.09) 1px, transparent 1px), linear-gradient(90deg, rgba(99,175,187,.09) 1px, transparent 1px);
+      background-size: 36px 36px; mask-image: linear-gradient(transparent, black 20%, black 78%, transparent);
+    }
+    .hud { position: absolute; z-index: 3; color: #a3b4be; font: 9px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; pointer-events: none; }
+    .hud strong { display: block; color: #7ce9dc; font-weight: 550; letter-spacing: .06em; }
+    .hud-top-left { top: 14px; left: 16px; }
+    .hud-top-right { top: 14px; right: 15px; text-align: right; }
+    .hud-bottom-left { bottom: 14px; left: 16px; }
+    .hud-bottom-right { bottom: 14px; right: 15px; text-align: right; }
+    .center-reticle {
+      position: absolute; z-index: 2; top: 50%; left: 50%; width: 20px; height: 20px;
+      border: 1px solid rgba(103,238,226,.18); border-radius: 50%; transform: translate(-50%,-50%); pointer-events: none;
+    }
+    .center-reticle::before, .center-reticle::after { position: absolute; content: ""; background: rgba(103,238,226,.2); }
+    .center-reticle::before { top: 9px; left: -7px; width: 32px; height: 1px; }
+    .center-reticle::after { top: -7px; left: 9px; width: 1px; height: 32px; }
+    .camera-monitor {
+      position: absolute; z-index: 5; right: 13px; bottom: 13px; width: 160px; height: 100px; display: none;
+      overflow: hidden; border: 1px solid rgba(112,244,227,.38); border-radius: 8px; background: #050a0e;
+      box-shadow: 0 8px 26px rgba(0,0,0,.4);
+    }
+    .camera-active .camera-monitor { display: block; }
+    .camera-monitor video, .camera-monitor canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    .camera-monitor canvas { pointer-events: none; }
+    .camera-monitor-label { position: absolute; z-index: 2; left: 6px; bottom: 5px; padding: 2px 4px; border-radius: 3px; color: #071412; background: var(--cyan); font-size: 7px; font-weight: 700; letter-spacing: .08em; }
+    .camera-ready-badge { position: absolute; z-index: 5; top: 48px; left: 16px; display: none; align-items: center; gap: 6px; color: #8debd9; font-size: 8px; letter-spacing: .08em; }
+    .camera-active .camera-ready-badge { display: flex; }
+    .tracking-dots { display: flex; gap: 5px; align-items: center; }
+    .tracking-dots span { width: 5px; height: 5px; border-radius: 50%; background: #3a4651; }
+    .tracking-dots span.active { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+    .scene-error {
+      position: absolute; z-index: 9; inset: auto 16px 53px; display: none; padding: 9px 11px;
+      border: 1px solid rgba(255,128,139,.27); border-radius: 7px; color: #ffc4ca; background: rgba(35,12,20,.94);
+      font-size: 10px; line-height: 1.5;
+    }
+    .scene-error.visible { display: block; }
+
+    .control-strip {
+      margin-top: 10px; padding: 13px 15px; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px;
+      border: 1px solid var(--line); border-radius: 10px; background: var(--panel-soft);
+    }
+    .range-control { min-width: 0; }
+    .range-heading { margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 9px; color: #aab8c2; font-size: 9px; }
+    .range-heading output { color: #d9e6e9; font: 9px ui-monospace, SFMono-Regular, Menlo, monospace; }
+    input[type=range] { width: 100%; height: 4px; margin: 0; border-radius: 9px; accent-color: var(--cyan); cursor: pointer; }
+    .range-ticks { margin-top: 5px; display: flex; justify-content: space-between; color: #63717e; font-size: 8px; }
+
+    .inspector {
+      min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+      border: 1px solid var(--line); border-radius: 11px; background: var(--panel);
+      box-shadow: 0 16px 45px rgba(0,0,0,.13);
+    }
+    .inspector-header { min-height: 42px; padding: 0 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+    .inspector-title { color: #d7e1e6; font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .object-kind { color: #79dcd3; font: 8px ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .object-card { padding: 14px 14px 12px; border-bottom: 1px solid var(--line); }
+    .object-kicker { color: #7f8e9b; font-size: 8px; letter-spacing: .12em; text-transform: uppercase; }
+    .object-title-row { margin-top: 5px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .object-title { margin: 0; font-size: 19px; font-weight: 570; letter-spacing: -.03em; }
+    .object-subtitle { color: #83929f; font-size: 9px; }
+    .object-description { margin: 9px 0 0; color: #9aa8b3; font-size: 9px; line-height: 1.6; }
+    .fact-grid { margin-top: 11px; display: grid; grid-template-columns: repeat(2,1fr); gap: 6px; }
+    .fact-cell { padding: 7px 8px; border: 1px solid rgba(147,175,192,.1); border-radius: 6px; background: rgba(255,255,255,.018); }
+    .fact-cell span { display: block; color: #70808e; font-size: 7px; letter-spacing: .1em; text-transform: uppercase; }
+    .fact-cell b { display: block; margin-top: 4px; color: #cfdbdf; font-size: 9px; font-weight: 550; }
+    .part-section { min-height: 0; padding: 12px 11px; display: flex; flex: 1; flex-direction: column; }
+    .section-heading { padding: 0 3px 8px; display: flex; justify-content: space-between; align-items: center; color: #aab8c2; font-size: 8px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .part-count { color: #72828f; font: 8px ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .parts-list { min-height: 70px; max-height: 184px; overflow: auto; display: flex; flex-direction: column; gap: 3px; }
+    .part-row {
+      width: 100%; min-height: 30px; padding: 0 8px; display: flex; align-items: center; gap: 8px;
+      border: 1px solid transparent; border-radius: 6px; color: #93a2ad; background: transparent; text-align: left; cursor: pointer;
+      font-size: 9px; transition: .15s ease;
+    }
+    .part-row:hover { color: #e0eaed; background: rgba(255,255,255,.035); }
+    .part-row[aria-pressed=true] { border-color: rgba(112,244,227,.19); color: #dff9f3; background: rgba(112,244,227,.055); }
+    .part-icon { width: 17px; height: 17px; display: grid; place-items: center; border: 1px solid rgba(114,171,184,.2); border-radius: 5px; color: #8fd9d4; font-size: 8px; }
+    .part-row span:nth-child(2) { flex: 1; }
+    .part-row small { color: #64737f; font-size: 8px; }
+    .part-empty { padding: 12px 4px; color: #768591; font-size: 9px; line-height: 1.5; }
+    .selected-part-card { margin-top: 10px; padding: 10px; border: 1px solid rgba(112,244,227,.12); border-radius: 7px; background: rgba(112,244,227,.025); }
+    .selected-part-heading { display: flex; align-items: center; gap: 7px; color: #d2e6e4; font-size: 9px; font-weight: 650; }
+    .selected-part-heading i { width: 5px; height: 5px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 7px var(--cyan); }
+    .selected-part-copy { margin: 6px 0 0; color: #82919d; font-size: 8px; line-height: 1.55; }
+    .explode-control { padding: 11px 14px 13px; border-top: 1px solid var(--line); }
+    .explode-control .range-heading { margin-bottom: 8px; }
+    .inspector-note { padding: 0 14px 12px; color: #657480; font-size: 8px; line-height: 1.5; }
+
+    .tracking-panel {
+      margin-top: 13px; padding: 13px 15px; display: grid; grid-template-columns: minmax(170px,1fr) auto minmax(210px,1.3fr);
+      align-items: center; gap: 15px; border: 1px solid var(--line); border-radius: 10px; background: rgba(13,20,29,.84);
+    }
+    .tracking-copy { min-width: 0; }
+    .tracking-title { display: flex; align-items: center; gap: 8px; color: #d9e4e8; font-size: 10px; font-weight: 650; }
+    .tracking-title svg { width: 15px; height: 15px; color: var(--cyan); }
+    .tracking-description { margin-top: 5px; color: #83919d; font-size: 8px; line-height: 1.5; }
+    .tracking-actions { display: flex; gap: 7px; }
+    .tracking-status { min-height: 20px; color: #84939f; font-size: 8px; line-height: 1.45; }
+    .tracking-status.error { color: #ffb6bf; }
+    .tracking-status.live { color: #87e8cb; }
+    .tracking-status.loading { color: #f0d48a; }
+    .profile-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .profile-meta { display: flex; align-items: center; gap: 6px; color: #82919d; font-size: 8px; }
+    .profile-meta .status-light { width: 5px; height: 5px; }
+    .profile-meta strong { color: #c5d2d7; font-weight: 550; }
+
+    .privacy-footer {
+      margin-top: 15px; padding-top: 10px; display: flex; justify-content: space-between; gap: 12px;
+      border-top: 1px solid rgba(157,184,201,.09); color: #65727e; font-size: 8px; letter-spacing: .04em;
+    }
+    .privacy-footer span { display: inline-flex; align-items: center; gap: 6px; }
+    .privacy-footer svg { width: 12px; height: 12px; color: #74cbbf; }
+
+    dialog {
+      width: min(590px, calc(100vw - 28px)); max-height: min(86vh, 760px); padding: 0; overflow: auto;
+      border: 1px solid rgba(140,179,197,.24); border-radius: 14px; color: #e8f0f3; background: #101822;
+      box-shadow: 0 30px 100px rgba(0,0,0,.66);
+    }
+    dialog::backdrop { background: rgba(1,5,10,.74); backdrop-filter: blur(7px); }
+    .dialog-header { position: sticky; top: 0; z-index: 2; padding: 17px 19px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); background: rgba(16,24,34,.97); }
+    .dialog-title { margin: 0; font-size: 14px; font-weight: 620; letter-spacing: -.02em; }
+    .dialog-subtitle { margin: 5px 0 0; color: #8d9ba7; font-size: 9px; line-height: 1.5; }
+    .dialog-body { padding: 16px 19px 19px; }
+    .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+    .field { min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    .field label, .field-title { display: block; margin-bottom: 6px; color: #bac6ce; font-size: 9px; font-weight: 600; }
+    .field-hint { display: block; margin-top: 5px; color: #74828e; font-size: 8px; line-height: 1.45; }
+    select, .text-input {
+      width: 100%; min-height: 35px; padding: 0 10px; border: 1px solid rgba(153,181,197,.2); border-radius: 7px;
+      color: #d9e4e8; background: #0c131c; font-size: 9px;
+    }
+    .setting-range { padding: 8px 0 2px; }
+    .setting-range .range-heading { font-size: 9px; }
+    .toggle-row { min-height: 38px; display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid rgba(153,181,197,.1); }
+    .toggle-row:last-child { border-bottom: 0; }
+    .toggle-copy b { display: block; color: #c2ced5; font-size: 9px; font-weight: 560; }
+    .toggle-copy span { display: block; margin-top: 3px; color: #788793; font-size: 8px; }
+    .toggle-row input { width: 15px; height: 15px; accent-color: var(--cyan); }
+    .dialog-actions { margin-top: 16px; display: flex; justify-content: space-between; gap: 9px; }
+    .dialog-actions-end { display: flex; gap: 8px; }
+
+    .calibration-steps { margin: 2px 0 17px; display: flex; align-items: center; gap: 7px; }
+    .calibration-step { flex: 1; height: 3px; border-radius: 4px; background: #29343d; }
+    .calibration-step.active, .calibration-step.done { background: linear-gradient(90deg, #60d9ce, #8be8d9); }
+    .calibration-icon { width: 48px; height: 48px; margin: 0 auto 13px; display: grid; place-items: center; border: 1px solid rgba(112,244,227,.22); border-radius: 14px; color: var(--cyan); background: rgba(112,244,227,.05); }
+    .calibration-icon svg { width: 23px; height: 23px; }
+    .calibration-body { text-align: center; }
+    .calibration-instruction { max-width: 390px; margin: 0 auto; color: #9aa8b2; font-size: 10px; line-height: 1.65; }
+    .calibration-title { margin: 0 0 7px; font-size: 17px; font-weight: 580; }
+    .calibration-message { min-height: 20px; margin-top: 12px; color: #91a0aa; font-size: 9px; }
+    .calibration-message.error { color: #ffb6bf; }
+    .calibration-progress { height: 3px; margin: 9px auto 0; max-width: 210px; overflow: hidden; border-radius: 5px; background: #29343d; }
+    .calibration-progress span { display: block; width: 0; height: 100%; background: var(--cyan); transition: width .2s linear; }
+
+    @media (max-width: 1100px) {
+      .app-shell { padding-right: 22px; padding-left: 22px; }
+      .studio-layout { grid-template-columns: minmax(0,1fr) 260px; gap: 10px; }
+      .tracking-panel { grid-template-columns: minmax(150px,1fr) auto; }
+      .tracking-status { grid-column: 1 / -1; }
+    }
+    @media (max-width: 780px) {
+      .app-shell { padding: 0 16px 22px; }
+      .intro-row { align-items: flex-start; flex-direction: column; gap: 15px; }
+      .upload-actions { justify-content: flex-start; }
+      .studio-layout { grid-template-columns: 1fr; }
+      .canvas-wrap { height: min(68vh, 540px); min-height: 360px; }
+      .inspector { display: grid; grid-template-columns: 1fr 1fr; }
+      .inspector-header { grid-column: 1 / -1; }
+      .object-card { border-right: 1px solid var(--line); }
+      .part-section { min-height: 240px; }
+      .parts-list { max-height: 178px; }
+      .explode-control, .inspector-note { grid-column: 1 / -1; }
+      .tracking-panel { grid-template-columns: 1fr auto; }
+      .tracking-status { grid-column: 1 / -1; }
+    }
+    @media (max-width: 540px) {
+      .app-shell { padding-right: 12px; padding-left: 12px; }
+      .topbar { height: 60px; }
+      .brand { gap: 8px; font-size: 11px; }
+      .brand small { display: none; }
+      .system-pill { min-height: 25px; padding: 0 7px; font-size: 7px; }
+      .topbar-right { gap: 7px; }
+      .intro-row { padding-top: 20px; }
+      .intro-copy { max-width: 390px; font-size: 10px; }
+      .upload-actions { width: 100%; }
+      .upload-actions .button { flex: 1; }
+      .viewer-toolbar { padding: 0 8px; }
+      .viewer-name { font-size: 8px; }
+      .view-button { padding: 0 6px; font-size: 7px; }
+      .canvas-wrap { height: 410px; min-height: 340px; }
+      .hud { font-size: 7px; }
+      .camera-monitor { width: 112px; height: 72px; right: 9px; bottom: 9px; }
+      .camera-ready-badge { top: 42px; left: 12px; font-size: 7px; }
+      .control-strip { grid-template-columns: 1fr; gap: 13px; padding: 13px; }
+      .inspector { grid-template-columns: 1fr; }
+      .inspector-header, .explode-control, .inspector-note { grid-column: auto; }
+      .object-card { border-right: 0; }
+      .part-section { min-height: 0; }
+      .parts-list { max-height: 170px; }
+      .tracking-panel { grid-template-columns: 1fr; gap: 10px; }
+      .tracking-actions { flex-wrap: wrap; }
+      .tracking-status { grid-column: auto; }
+      .privacy-footer { flex-direction: column; }
+      .settings-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .dialog-body { padding: 14px; }
+      .dialog-header { padding: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="FORM Studio ana sayfa">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4l8-4.6Z" stroke="currentColor" stroke-width="1.25"/><path d="m8 9.2 4-2.3 4 2.3v5.6l-4 2.3-4-2.3V9.2Z" stroke="currentColor" stroke-width="1.1" opacity=".72"/></svg></span>
+        FORM <small>/ SPATIAL STUDIO</small>
+      </a>
+      <div class="topbar-right">
+        <span class="system-pill"><i class="status-light ready" id="systemLight"></i><span id="systemLabel">STEREO ENGINE READY</span></span>
+        <button class="icon-button" id="settingsOpen" type="button" aria-label="Ayrıntılı ayarları aç" title="Ayrıntılı ayarlar">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" stroke="currentColor" stroke-width="1.4"/><path d="m19.4 13.5 1.1.9-1.6 2.8-1.4-.5a7.8 7.8 0 0 1-1.6.9l-.3 1.5h-3.2l-.3-1.5a7.8 7.8 0 0 1-1.6-.9l-1.4.5-1.6-2.8 1.1-.9a7 7 0 0 1 0-1.8l-1.1-.9 1.6-2.8 1.4.5a7.8 7.8 0 0 1 1.6-.9l.3-1.5h3.2l.3 1.5a7.8 7.8 0 0 1 1.6.9l1.4-.5 1.6 2.8-1.1.9a7 7 0 0 1 0 1.8Z" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro-row">
+        <div>
+          <div class="eyebrow">STEREOSCOPIC SPATIAL WORKSPACE</div>
+          <h1>Derinliği <span>hisset.</span> Parçalarına ayır.</h1>
+          <p class="intro-copy">Gerçek bir stereoskopik sahne kur; kırmızı-mavi anaglif gözlüklerle derinlik hissini gör, el hareketinle nesneyi biçimlendir. Kamera yalnızca sen başlattığında çalışır.</p>
+        </div>
+        <div class="upload-actions">
+          <button class="button button-secondary" id="imageButton" type="button">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14.5v4A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Fotoğrafı küpe uygula
+          </button>
+          <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+          <button class="button button-primary" id="modelButton" type="button">
+            <svg viewBox="0 0 24 24" fill="none"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" stroke="currentColor" stroke-width="1.4"/><path d="m4.2 7.7 7.8 4.5 7.8-4.5M12 12.2V21" stroke="currentColor" stroke-width="1.25"/></svg>
+            3D model yükle
+          </button>
+          <input id="modelInput" type="file" accept=".glb,model/gltf-binary">
+        </div>
+      </section>
+
+      <section class="studio-layout" aria-label="3D çalışma alanı">
+        <div class="viewer-column">
+          <div class="viewer-toolbar">
+            <div class="viewer-name"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4l8-4.6Z" stroke="currentColor" stroke-width="1.4"/><path d="m12 2.8.1 9.4m7.9-4.8-7.9 4.8L4 7.4m8.1 4.8V21" stroke="currentColor" stroke-width="1.1" opacity=".75"/></svg><span>3D / CANLI SAHNE</span></div>
+            <div class="viewer-toolbar-right">
+              <span class="mode-pill"><i class="status-light live"></i><span id="renderModeLabel">ANAGLİF</span></span>
+              <button class="button button-secondary button-small popout-preset" id="popoutPreset" type="button" title="Sinematik ekran dışına taşma derinliğini uygula">Öne çıkar ↗</button>
+              <div class="view-switch" role="group" aria-label="Stereoskopik görüntü modu">
+                <button class="view-button" id="anaglyphButton" type="button" aria-pressed="true">Kırmızı / Mavi</button>
+                <button class="view-button" id="normalButton" type="button" aria-pressed="false">Normal</button>
+              </div>
+            </div>
+          </div>
+          <div class="canvas-wrap" id="canvasWrap">
+            <div class="viewport-grid"></div>
+            <canvas id="sceneCanvas" tabindex="0" aria-label="Sürükleyerek çevirebileceğin interaktif stereoskopik 3D sahne"></canvas>
+            <div class="hud hud-top-left"><strong>STEREO / OUTPUT</strong><span id="sceneReadout">STEREO PAIR · DEPTH 01</span></div>
+            <div class="hud hud-top-right"><strong id="resolutionReadout">RENDER · ADAPTIVE</strong><span id="captureReadout">CAMERA · WAITING</span><span id="frameReadout">60 FPS TARGET</span></div>
+            <div class="hud hud-bottom-left"><strong id="selectedReadout">OBJECT / CUBE</strong><span>SÜRÜKLE · DÖNDÜR &nbsp; / &nbsp; TIKLA · SEÇ</span></div>
+            <div class="hud hud-bottom-right"><strong id="cameraReadout">CAMERA / STANDBY</strong><span id="trackingReadout">EL · YÜZ · GÖVDE BEKLEMEDE</span></div>
+            <div class="center-reticle"></div>
+            <div class="camera-ready-badge"><i class="status-light live"></i><span>LOCAL VISION TRACKING</span></div>
+            <div class="camera-monitor" id="cameraMonitor">
+              <video id="cameraVideo" autoplay muted playsinline aria-label="Kamera önizlemesi"></video>
+              <canvas id="cameraOverlay"></canvas>
+              <span class="camera-monitor-label">KAMERA AKTİF · YEREL</span>
+            </div>
+            <div class="scene-error" id="sceneError" role="alert"></div>
+          </div>
+          <div class="control-strip">
+            <div class="range-control">
+              <div class="range-heading"><label for="scaleControl">Nesne boyutu</label><output id="scaleOutput">100%</output></div>
+              <input id="scaleControl" type="range" min=".55" max="1.65" step=".01" value="1">
+              <div class="range-ticks"><span>Küçült</span><span>Büyüt</span></div>
+            </div>
+            <div class="range-control">
+              <div class="range-heading"><label for="depthControl">Ekran dışına çıkış</label><output id="depthOutput">+1.2</output></div>
+              <input id="depthControl" type="range" min="-1" max="3.2" step=".01" value="1.8">
+              <div class="range-ticks"><span>Ekran gerisi</span><span>Öne çıkar</span></div>
+            </div>
+            <div class="range-control">
+              <div class="range-heading"><label for="positionControl">Yatay konum</label><output id="positionOutput">0</output></div>
+              <input id="positionControl" type="range" min="-1.4" max="1.4" step=".01" value="0">
+              <div class="range-ticks"><span>Sol</span><span>Sağ</span></div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="inspector" aria-label="Nesne bilgisi ve parçalar">
+          <div class="inspector-header">
+            <span class="inspector-title">Nesne inceleyici</span>
+            <span class="object-kind" id="objectKind">PRIMITIVE / 3D</span>
+          </div>
+          <div class="object-card">
+            <div class="object-kicker">AKTİF MODEL</div>
+            <div class="object-title-row"><h2 class="object-title" id="objectTitle">Küp</h2><span class="object-subtitle" id="objectSubtitle">Parametrik form</span></div>
+            <p class="object-description" id="objectDescription">Küpü tek bir kişinin icat ettiği bilinmiyor. Küp biçimi, eski çağlardan beri yapı, oyun ve ölçüm nesnelerinde kullanılmış; altı eş kare yüzü ve dengeli hacmiyle geometri eğitiminde temel bir katı cisim olmuştur. Fotoğraf eklediğinde ön yüzüne uygulanır; derinlik hissi ise model geometrisi ve iki göz için üretilen ayrı görüntülerle oluşur.</p>
+            <div class="fact-grid">
+              <div class="fact-cell"><span>Geometri</span><b id="factGeometry">6 yüz · 12 kenar</b></div>
+              <div class="fact-cell"><span>3D noktası</span><b id="factDepth">Ekran önünde</b></div>
+            </div>
+          </div>
+          <div class="part-section">
+            <div class="section-heading"><span>Parça ağacı</span><span class="part-count" id="partCount">07 PARÇA</span></div>
+            <div class="parts-list" id="partsList" role="listbox" aria-label="Model parçaları"></div>
+            <div class="selected-part-card" id="selectedPartCard">
+              <div class="selected-part-heading"><i></i><span id="selectedPartName">Ön yüzey</span></div>
+              <p class="selected-part-copy" id="selectedPartDescription">Fotoğrafın uygulanabileceği ön panel. Listeden farklı bir yüzey seçebilir veya sahnede doğrudan tıklayabilirsin.</p>
+            </div>
+          </div>
+          <div class="explode-control">
+            <div class="range-heading"><label for="explodeControl">Parçaları ayır</label><output id="explodeOutput">0%</output></div>
+            <input id="explodeControl" type="range" min="0" max="1" step=".01" value="0">
+            <div class="range-ticks"><span>Birleştir</span><span>Patlatılmış görünüm</span></div>
+          </div>
+          <div class="inspector-note" id="modelNote">Bir parçaya tıkla: ne olduğunu ve model içindeki rolünü gör.</div>
+        </aside>
+      </section>
+
+      <section class="tracking-panel" aria-label="Kamera ve hareket profili">
+        <div class="tracking-copy">
+          <div class="tracking-title"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h7A2.5 2.5 0 0 1 16 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 4 15.5v-7ZM16 10l4-2v8l-4-2" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span>Hareket algılama profili</span></div>
+          <div class="tracking-description">Yüzünü ortala, baş hareketini ve el açıklığını kalibre et. Profil yalnızca bu cihazda saklanır.</div>
+        </div>
+        <div class="tracking-actions">
+          <button class="button button-primary button-small" id="cameraStart" type="button">Kamerayı başlat</button>
+          <button class="button button-secondary button-small" id="calibrationStart" type="button">Hareket testini yap</button>
+          <button class="button button-danger button-small" id="cameraStop" type="button" hidden>Kamerayı kapat</button>
+        </div>
+        <div>
+          <div class="tracking-status" id="cameraStatus" role="status" aria-live="polite">Kamera kapalı. Stereoskopik 3D sahne kameradan bağımsız kullanılabilir.</div>
+          <div class="profile-row">
+            <div class="profile-meta"><i class="status-light" id="profileLight"></i><span>Profil:</span><strong id="profileStatus">Kalibrasyon bekliyor</strong></div>
+            <div class="tracking-dots" aria-label="Yüz, el ve gövde algılama durumları"><span id="faceDot" title="Yüz"></span><span id="handDot" title="El"></span><span id="bodyDot" title="Gövde"></span></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="privacy-footer">
+      <span><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 19 6v5.5c0 4.3-2.9 7.8-7 9.5-4.1-1.7-7-5.2-7-9.5V6l7-3Z" stroke="currentColor" stroke-width="1.5"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Görüntü ve hareket verileri bu tarayıcıda işlenir; profil cihazında kalır.</span>
+      <span>TEK KAMERA + ANAGLİF GÖZLÜK · STEREOSKOPİK DERİNLİK İLLÜZYONU</span>
+    </footer>
+  </div>
+
+  <dialog id="settingsDialog" aria-labelledby="settingsTitle">
+    <div class="dialog-header">
+      <div><h2 class="dialog-title" id="settingsTitle">Görüntü ve kamera ayarları</h2><p class="dialog-subtitle">Kaliteyi cihazına ve istediğin akıcılığa göre ayarla.</p></div>
+      <button class="icon-button" id="settingsClose" type="button" aria-label="Ayarları kapat"><svg viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="dialog-body">
+      <div class="settings-grid">
+        <div class="field full"><label for="cameraDevice">Kamera aygıtı</label><select id="cameraDevice"><option value="">Tarayıcının varsayılan kamerası</option></select><span class="field-hint">Kamera seçenekleri izin verdikten sonra listelenir.</span></div>
+        <div class="field"><label for="resolutionPreset">Kamera çözünürlüğü</label><select id="resolutionPreset"><option value="auto">Otomatik · en yüksek uyumlu</option><option value="2160">2160p · 4K</option><option value="1440">1440p · QHD</option><option value="1080">1080p · Full HD</option><option value="720">720p · dengeli</option><option value="480">480p · düşük yük</option></select><span class="field-hint">Cihaz desteklemiyorsa tarayıcı en yakın modu seçer.</span></div>
+        <div class="field"><label for="trackingRate">Algılama sıklığı</label><select id="trackingRate"><option value="8">8 FPS · düşük yük</option><option value="12" selected>12 FPS · dengeli</option><option value="15">15 FPS · daha duyarlı</option></select><span class="field-hint">3D çizim akıcılığından ayrı ayarlanır.</span></div>
+        <div class="field full">
+          <div class="field-title">Derinlik ayarı</div>
+            <div class="setting-range"><div class="range-heading"><label for="stereoSeparation">Gözler arası stereo farkı</label><output id="stereoSeparationOutput">0.220</output></div><input id="stereoSeparation" type="range" min=".04" max=".6" step=".005" value=".22"><span class="field-hint">Fazla yükseltmek göz yorgunluğu yapabilir. Rahatsızlık hissedersen azalt veya normal görünüme dön.</span></div>
+            <div class="setting-range"><div class="range-heading"><label for="focusDistance">Birleşme / ekran düzlemi</label><output id="focusDistanceOutput">10.0</output></div><input id="focusDistance" type="range" min="4" max="20" step=".1" value="10"></div>
+        </div>
+        <div class="field full">
+          <div class="toggle-row"><div class="toggle-copy"><b>Baş hareketiyle bakış açısı</b><span>Yüz konumu sanal kamerayı hafifçe kaydırır.</span></div><input id="headParallaxToggle" type="checkbox" checked></div>
+          <div class="toggle-row"><div class="toggle-copy"><b>Kamera önizlemesi</b><span>Canlı görüntüyü küçük pencerede göster.</span></div><input id="cameraPreviewToggle" type="checkbox" checked></div>
+        </div>
+        <div class="field full">
+          <div class="setting-range"><div class="range-heading"><label for="headSensitivity">Baş hareketi hassasiyeti</label><output id="headSensitivityOutput">1.0</output></div><input id="headSensitivity" type="range" min=".4" max="2.2" step=".1" value="1"><span class="field-hint">Küçük baş hareketlerinin sanal bakışa etkisini ayarlar.</span></div>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button class="button button-danger button-small" id="clearProfile" type="button">Kalibrasyon profilini sil</button>
+        <div class="dialog-actions-end"><button class="button button-secondary button-small" id="settingsDone" type="button">Tamam</button></div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="calibrationDialog" aria-labelledby="calibrationTitle">
+    <div class="dialog-header">
+      <div><h2 class="dialog-title">Kişisel hareket kalibrasyonu</h2><p class="dialog-subtitle">Üç kısa adımda yüz ve el hareket aralığını bu cihaza uyarla.</p></div>
+      <button class="icon-button" id="calibrationClose" type="button" aria-label="Kalibrasyonu kapat"><svg viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="dialog-body calibration-body">
+      <div class="calibration-steps"><i class="calibration-step active" id="stepBar1"></i><i class="calibration-step" id="stepBar2"></i><i class="calibration-step" id="stepBar3"></i></div>
+      <div class="calibration-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0M18 8h3m-1.5-1.5v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></div>
+      <h3 class="calibration-title" id="calibrationTitle">Yüzünü merkeze al</h3>
+      <p class="calibration-instruction" id="calibrationInstruction">Kameraya bak, yüzün küçük önizlemede görünsün. Rahat ve doğal duruşundayken merkez noktasını kaydet.</p>
+      <div class="calibration-message" id="calibrationMessage" aria-live="polite">Yüz algılama hazır olduğunda devam edebilirsin.</div>
+      <div class="calibration-progress"><span id="calibrationProgress"></span></div>
+      <div class="dialog-actions">
+        <button class="button button-secondary button-small" id="calibrationCancel" type="button">İptal</button>
+        <div class="dialog-actions-end"><button class="button button-primary button-small" id="calibrationAction" type="button">Merkezimi kaydet</button></div>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+    const $ = (id) => document.getElementById(id);
+    const canvasWrap = $("canvasWrap");
+    const canvas = $("sceneCanvas");
+    const sceneError = $("sceneError");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#071019");
+    scene.fog = new THREE.FogExp2("#071019", 0.035);
+    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+    camera.position.set(0, 1.1, 8);
+    camera.focus = Number($("focusDistance").value);
+    camera.lookAt(0, 0, 0);
+
+    let renderer;
+    let stereoRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 780 ? 1.15 : 1.5));
+      renderer.setSize(canvasWrap.clientWidth, canvasWrap.clientHeight, false);
+    } catch (error) {
+      sceneError.textContent = `Bu tarayıcıda WebGL 3D başlatılamadı: ${error.message || "grafik hızlandırması kullanılamıyor"}. WebGL destekli güncel bir tarayıcı kullan.`;
+      sceneError.classList.add("visible");
+      $("systemLabel").textContent = "3D MOTORU BAŞLATILAMADI";
+      $("systemLight").className = "status-light busy";
+      throw error;
+    }
+
+    class StereoRenderer {
+      constructor(webglRenderer) {
+        this.renderer = webglRenderer;
+        this.stereo = new THREE.StereoCamera();
+        this.leftTarget = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.LinearFilter, magFilter: THREE.NearestFilter, format: THREE.RGBAFormat });
+        this.rightTarget = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.LinearFilter, magFilter: THREE.NearestFilter, format: THREE.RGBAFormat });
+        this.stereo.eyeSep = Number($("stereoSeparation").value);
+        this.material = new THREE.ShaderMaterial({
+          uniforms: { leftView: { value: this.leftTarget.texture }, rightView: { value: this.rightTarget.texture } },
+          vertexShader: "varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+          fragmentShader: `
+            uniform sampler2D leftView;
+            uniform sampler2D rightView;
+            varying vec2 vUv;
+            void main() {
+              vec3 leftColor = texture2D(leftView, vUv).rgb;
+              vec3 rightColor = texture2D(rightView, vUv).rgb;
+              float leftLuma = dot(leftColor, vec3(0.299, 0.587, 0.114));
+              float rightLuma = dot(rightColor, vec3(0.299, 0.587, 0.114));
+              gl_FragColor = vec4(leftLuma, rightLuma * 0.08, rightLuma, 1.0);
+              #include <tonemapping_fragment>
+              #include <colorspace_fragment>
+            }`
+        });
+        this.composeScene = new THREE.Scene();
+        this.composeCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+        this.composeScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material));
+      }
+      setSize(width, height) {
+        this.renderer.setSize(width, height, false);
+        const ratio = this.renderer.getPixelRatio();
+        this.leftTarget.setSize(Math.max(1, Math.round(width * ratio)), Math.max(1, Math.round(height * ratio)));
+        this.rightTarget.setSize(Math.max(1, Math.round(width * ratio)), Math.max(1, Math.round(height * ratio)));
+      }
+      render(targetScene, targetCamera, anaglyph) {
+        if (!anaglyph) {
+          this.renderer.render(targetScene, targetCamera);
+          return;
+        }
+        const previousTarget = this.renderer.getRenderTarget();
+        this.stereo.eyeSep = Number($("stereoSeparation").value);
+        this.stereo.aspect = 1;
+        this.stereo.update(targetCamera);
+        this.renderer.setRenderTarget(this.leftTarget);
+        this.renderer.clear();
+        this.renderer.render(targetScene, this.stereo.cameraL);
+        this.renderer.setRenderTarget(this.rightTarget);
+        this.renderer.clear();
+        this.renderer.render(targetScene, this.stereo.cameraR);
+        this.renderer.setRenderTarget(null);
+        this.renderer.render(this.composeScene, this.composeCamera);
+        this.renderer.setRenderTarget(previousTarget);
+      }
+      dispose() {
+        this.leftTarget.dispose();
+        this.rightTarget.dispose();
+        this.material.dispose();
+        this.composeScene.children[0].geometry.dispose();
+      }
+    }
+
+    stereoRenderer = new StereoRenderer(renderer);
+    const ambient = new THREE.HemisphereLight(0x9feaff, 0x09131f, 1.45);
+    scene.add(ambient);
+    const keyLight = new THREE.DirectionalLight(0x9ffcf2, 2.1);
+    keyLight.position.set(3.2, 4.5, 6);
+    scene.add(keyLight);
+    const rimLight = new THREE.PointLight(0x2479ff, 24, 11);
+    rimLight.position.set(-3.2, 1.7, -2.6);
+    scene.add(rimLight);
+    const floorGrid = new THREE.GridHelper(16, 32, 0x246574, 0x163441);
+    floorGrid.position.y = -1.65;
+    floorGrid.material.transparent = true;
+    floorGrid.material.opacity = 0.3;
+    scene.add(floorGrid);
+    const modelRoot = new THREE.Group();
+    modelRoot.position.y = 0.45;
+    scene.add(modelRoot);
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let partRecords = [];
+    let selectedPartId = null;
+    let importedObject = false;
+    let selectedOutline = null;
+    let customPhotoTexture = null;
+    let photoBitmap = null;
+    let currentModelName = "Küp";
+    let objectBaseDepth = Number($("depthControl").value);
+    let modelScale = Number($("scaleControl").value);
+    let manualX = Number($("positionControl").value);
+    let explodeAmount = 0;
+    let anaglyphMode = true;
+    let userDragging = false;
+    let pointerMoved = false;
+    let pointerStart = { x: 0, y: 0 };
+    let lastPointer = { x: 0, y: 0 };
+    let lastFrameTime = performance.now();
+    let frames = 0;
+    let lastFpsUpdate = lastFrameTime;
+
+    const cubeDescriptions = {
+      front: ["Ön yüzey", "Küpün kameraya bakan yüzü. Seçtiğin fotoğraf bu panelin malzemesine uygulanır."],
+      back: ["Arka yüzey", "Ön yüzeyin karşısındaki panel; nesnenin hacmini ve stereoskopik siluetini tamamlar."],
+      left: ["Sol yüzey", "Yan yüzey, farklı görüş açılarında küpün derinliğini görünür kılar."],
+      right: ["Sağ yüzey", "Yan yüzey, farklı görüş açılarında küpün derinliğini görünür kılar."],
+      top: ["Üst yüzey", "Üst panel, bakış açısı değiştiğinde nesnenin hacim ipuçlarını korur."],
+      bottom: ["Alt yüzey", "Alt panel, küpün kapalı geometrisini ve parça ayrımını tamamlar."],
+      core: ["Işık çekirdeği", "Görsel odak noktasıdır; küpün merkezinde duran dekoratif bir 3D bileşendir."]
+    };
+
+    function clearModel() {
+      if (selectedOutline) {
+        scene.remove(selectedOutline);
+        selectedOutline.geometry.dispose();
+        selectedOutline.material.dispose();
+        selectedOutline = null;
+      }
+      const geometries = new Set();
+      const materials = new Set();
+      modelRoot.traverse((node) => {
+        if (node.geometry) geometries.add(node.geometry);
+        if (node.material) for (const material of (Array.isArray(node.material) ? node.material : [node.material])) materials.add(material);
+      });
+      for (const geometry of geometries) geometry.dispose();
+      for (const material of materials) {
+        if (material.map) material.map.dispose();
+        material.dispose();
+      }
+      modelRoot.clear();
+      partRecords = [];
+      selectedPartId = null;
+    }
+
+    function addPart(mesh, id, label, description, direction, attachToModel = true) {
+      mesh.userData.partId = id;
+      mesh.userData.partLabel = label;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      const record = {
+        id,
+        label,
+        description,
+        mesh,
+        basePosition: mesh.position.clone(),
+        direction: direction.clone().normalize(),
+        baseEmissive: materials.map((material) => material.emissive ? material.emissive.clone() : null),
+        baseEmissiveIntensity: materials.map((material) => material.emissiveIntensity)
+      };
+      partRecords.push(record);
+      if (attachToModel) modelRoot.add(mesh);
+      return record;
+    }
+
+    function makeCube() {
+      clearModel();
+      importedObject = false;
+      currentModelName = "Küp";
+      objectBaseDepth = Number($("depthControl").value);
+      const sideColors = [0x102e3a, 0x102e3a, 0x0d2935, 0x0d2935, 0x133b45, 0x0b2632];
+      const normals = [
+        ["right", new THREE.Vector3(1, 0, 0), new THREE.Euler(0, Math.PI / 2, 0)],
+        ["left", new THREE.Vector3(-1, 0, 0), new THREE.Euler(0, -Math.PI / 2, 0)],
+        ["top", new THREE.Vector3(0, 1, 0), new THREE.Euler(-Math.PI / 2, 0, 0)],
+        ["bottom", new THREE.Vector3(0, -1, 0), new THREE.Euler(Math.PI / 2, 0, 0)],
+        ["front", new THREE.Vector3(0, 0, 1), new THREE.Euler(0, 0, 0)],
+        ["back", new THREE.Vector3(0, 0, -1), new THREE.Euler(0, Math.PI, 0)]
+      ];
+      normals.forEach(([id, direction, rotation], index) => {
+        const sideMaterial = new THREE.MeshStandardMaterial({
+          color: sideColors[index], roughness: 0.34, metalness: 0.45,
+          emissive: new THREE.Color(0x06252c), emissiveIntensity: 0.7
+        });
+        const faceMaterial = new THREE.MeshStandardMaterial({
+          color: 0xf3ffff, roughness: 0.52, metalness: 0.12,
+          emissive: new THREE.Color(0x082a30), emissiveIntensity: 0.38
+        });
+        const materials = [sideMaterial, sideMaterial, sideMaterial, sideMaterial, faceMaterial, sideMaterial];
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.72, 0.075), materials);
+        mesh.position.copy(direction).multiplyScalar(0.86);
+        mesh.rotation.copy(rotation);
+        const [label, description] = cubeDescriptions[id];
+        addPart(mesh, id, label, description, direction);
+      });
+      const coreMaterial = new THREE.MeshStandardMaterial({ color: 0x8cfff3, emissive: 0x41e9df, emissiveIntensity: 2.4, roughness: 0.2, metalness: 0.28 });
+      const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), coreMaterial);
+      addPart(core, "core", "Işık çekirdeği", cubeDescriptions.core[1], new THREE.Vector3(0, 0.7, 0));
+      const wire = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(1.78, 1.78, 1.78)),
+        new THREE.LineBasicMaterial({ color: 0x6cf8e8, transparent: true, opacity: 0.72 })
+      );
+      wire.userData.nonSelectable = true;
+      modelRoot.add(wire);
+      const orbit = new THREE.Mesh(
+        new THREE.TorusGeometry(1.55, 0.008, 5, 96),
+        new THREE.MeshBasicMaterial({ color: 0x3bc8cf, transparent: true, opacity: 0.4 })
+      );
+      orbit.rotation.set(1.15, 0.1, -0.3);
+      orbit.userData.nonSelectable = true;
+      modelRoot.add(orbit);
+      $("objectTitle").textContent = "Küp";
+      $("objectSubtitle").textContent = "Parametrik form";
+      $("objectKind").textContent = "PRIMITIVE / 3D";
+      $("objectDescription").textContent = "Küpü tek bir kişinin icat ettiği bilinmiyor. Küp biçimi eski çağlardan beri yapı, oyun ve ölçüm nesnelerinde kullanılmış; altı eş kare yüzü ve dengeli hacmiyle geometri eğitiminde temel bir katı cisim olmuştur. Fotoğraf eklediğinde ön yüzüne uygulanır; derinlik hissi model geometrisi ve iki göz için üretilen ayrı görüntülerle oluşur.";
+      $("factGeometry").textContent = "6 yüz · 12 kenar";
+      $("modelNote").textContent = "Bir parçaya tıkla: ne olduğunu ve model içindeki rolünü gör.";
+      renderPartList();
+      selectPart("front");
+      applyModelTransform();
+    }
+
+    function setPartEmphasis(record, active) {
+      (Array.isArray(record.mesh.material) ? record.mesh.material : [record.mesh.material]).forEach((material, index) => {
+        if (material && material.emissive) {
+          if (active) {
+            material.emissive.setHex(0x187a72);
+            material.emissiveIntensity = 1.5;
+          } else {
+            material.emissive.copy(record.baseEmissive[index]);
+            material.emissiveIntensity = record.baseEmissiveIntensity[index];
+          }
+        }
+      });
+    }
+
+    function selectPart(id) {
+      if (selectedPartId) {
+        const previous = partRecords.find((record) => record.id === selectedPartId);
+        if (previous && !importedObject) setPartEmphasis(previous, false);
+      }
+      selectedPartId = id;
+      const selected = partRecords.find((record) => record.id === id);
+      if (!selected) return;
+      if (!importedObject) setPartEmphasis(selected, true);
+      if (selectedOutline) {
+        scene.remove(selectedOutline);
+        selectedOutline.geometry.dispose();
+        selectedOutline.material.dispose();
+        selectedOutline = null;
+      }
+      if (importedObject) {
+        selectedOutline = new THREE.BoxHelper(selected.mesh, 0x70f4e3);
+        scene.add(selectedOutline);
+      }
+      $("selectedPartName").textContent = selected.label;
+      $("selectedPartDescription").textContent = selected.description;
+      $("selectedReadout").textContent = `PART / ${selected.label.toLocaleUpperCase("tr-TR")}`;
+      document.querySelectorAll(".part-row").forEach((button) => {
+        const active = button.dataset.partId === id;
+        button.setAttribute("aria-pressed", String(active));
+      });
+    }
+
+    function renderPartList() {
+      const list = $("partsList");
+      list.replaceChildren();
+      $("partCount").textContent = `${String(partRecords.length).padStart(2, "0")} PARÇA`;
+      if (!partRecords.length) {
+        const empty = document.createElement("div");
+        empty.className = "part-empty";
+        empty.textContent = "Bu modelde listelenebilir parça bulunamadı.";
+        list.append(empty);
+        return;
+      }
+      for (const [index, record] of partRecords.entries()) {
+        const button = document.createElement("button");
+        button.className = "part-row";
+        button.type = "button";
+        button.dataset.partId = record.id;
+        button.setAttribute("role", "option");
+        button.setAttribute("aria-pressed", "false");
+        const icon = document.createElement("span");
+        icon.className = "part-icon";
+        icon.textContent = String(index + 1).padStart(2, "0");
+        const label = document.createElement("span");
+        label.textContent = record.label;
+        const marker = document.createElement("small");
+        marker.textContent = "›";
+        button.append(icon, label, marker);
+        button.addEventListener("click", () => selectPart(record.id));
+        list.append(button);
+      }
+    }
+
+    function applyModelTransform() {
+      modelRoot.scale.setScalar(modelScale);
+      modelRoot.position.x = manualX;
+      modelRoot.position.z = objectBaseDepth;
+      $("scaleOutput").value = `${Math.round(modelScale * 100)}%`;
+      $("depthOutput").value = `${objectBaseDepth > 0 ? "+" : ""}${objectBaseDepth.toFixed(1)}`;
+      $("positionOutput").value = `${manualX > 0 ? "+" : ""}${manualX.toFixed(1)}`;
+      $("factDepth").textContent = objectBaseDepth > 1.25 ? "Ekran dışına taşar" : objectBaseDepth > 0.25 ? "Ekran önünde" : objectBaseDepth < -0.1 ? "Ekran arkasında" : "Ekran düzleminde";
+    }
+
+    function applyExplode(value) {
+      explodeAmount = value;
+      for (const record of partRecords) {
+        record.mesh.position.copy(record.basePosition).addScaledVector(record.direction, explodeAmount * (record.id === "core" ? 0.2 : 0.72));
+      }
+      $("explodeOutput").value = `${Math.round(explodeAmount * 100)}%`;
+    }
+
+    function disposePhoto() {
+      if (customPhotoTexture) {
+        customPhotoTexture.dispose();
+        customPhotoTexture = null;
+      }
+      if (photoBitmap) {
+        photoBitmap.close();
+        photoBitmap = null;
+      }
+    }
+
+    async function applyPhoto(file) {
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        $("modelNote").textContent = "Bu dosya bir görsel değil. Fotoğraf için PNG, JPG veya WEBP seç.";
+        return;
+      }
+      if (file.size > 20 * 1024 * 1024) {
+        $("modelNote").textContent = "Fotoğraf en fazla 20 MB olabilir.";
+        return;
+      }
+      if (importedObject) makeCube();
+      try {
+        const bitmap = await createImageBitmap(file);
+        const texture = new THREE.CanvasTexture(bitmap);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+        const front = partRecords.find((record) => record.id === "front");
+        const frontMaterial = front.mesh.material[4];
+        if (customPhotoTexture) customPhotoTexture.dispose();
+        if (photoBitmap) photoBitmap.close();
+        photoBitmap = bitmap;
+        customPhotoTexture = texture;
+        frontMaterial.map = texture;
+        frontMaterial.color.setHex(0xffffff);
+        frontMaterial.needsUpdate = true;
+        $("objectSubtitle").textContent = "Fotoğraf yüzeye uygulandı";
+        $("modelNote").textContent = `${file.name} ön panele kaplandı. Tek fotoğraf gerçek arka yüz geometrisini çıkarmaz; model hâlâ düzenlenebilir bir küptür.`;
+      } catch (error) {
+        $("modelNote").textContent = `Fotoğraf açılamadı: ${error.message || "desteklenmeyen görsel."}`;
+      }
+    }
+
+    async function loadGlb(file) {
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith(".glb")) {
+        $("modelNote").textContent = "İlk sürümde parçalara ayrılabilir 3D model biçimi olarak GLB destekleniyor.";
+        return;
+      }
+      if (file.size > 100 * 1024 * 1024) {
+        $("modelNote").textContent = "GLB dosyası en fazla 100 MB olabilir.";
+        return;
+      }
+      $("modelNote").textContent = "3D model yerel olarak okunuyor…";
+      try {
+        const buffer = await file.arrayBuffer();
+        const gltf = await new Promise((resolve, reject) => {
+          new GLTFLoader().parse(buffer, "", resolve, reject);
+        });
+        const asset = gltf.scene;
+        const meshNodes = [];
+        asset.traverse((node) => { if (node.isMesh) meshNodes.push(node); });
+        if (!meshNodes.length) throw new Error("GLB içinde görüntülenebilir mesh bulunamadı.");
+        if (meshNodes.length > 250) throw new Error("Bu ilk prototip bir modelde en fazla 250 ayrı mesh parçasını destekliyor.");
+        const bounds = new THREE.Box3().setFromObject(asset);
+        const size = bounds.getSize(new THREE.Vector3());
+        const largestSide = Math.max(size.x, size.y, size.z);
+        if (!Number.isFinite(largestSide) || largestSide <= 0) throw new Error("Modelin boyutları okunamadı.");
+        const center = bounds.getCenter(new THREE.Vector3());
+        const factor = 2.35 / largestSide;
+        asset.scale.multiplyScalar(factor);
+        asset.position.sub(center.multiplyScalar(factor));
+        asset.updateMatrixWorld(true);
+        clearModel();
+        disposePhoto();
+        importedObject = true;
+        currentModelName = file.name.replace(/\.glb$/i, "");
+        modelRoot.add(asset);
+        meshNodes.forEach((mesh, index) => {
+          mesh.castShadow = false;
+          mesh.receiveShadow = false;
+          const worldCenter = new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3());
+          const directionWorld = worldCenter.clone().normalize();
+          const direction = mesh.parent
+            ? directionWorld.transformDirection(mesh.parent.matrixWorld.clone().invert())
+            : directionWorld;
+          if (direction.lengthSq() < 0.001) direction.set(0, 1, 0);
+          const label = mesh.name && mesh.name.trim() ? mesh.name.trim() : `Mesh ${String(index + 1).padStart(2, "0")}`;
+          const description = `“${label}” adlı mesh, yüklediğin ${file.name} modelinden alındı. Bu parça sahnede bağımsız seçilebilir ve patlatılmış görünümde ayrılır. Kaynak modelde mesh olarak bulunmayan parçalar otomatik üretilemez.`;
+          const base = mesh.position.clone();
+          const record = addPart(mesh, `mesh-${index}`, label, description, direction, false);
+          record.basePosition.copy(base);
+        });
+        $("objectTitle").textContent = currentModelName || "İçe aktarılan model";
+        $("objectSubtitle").textContent = "GLB · ayrılabilir mesh";
+        $("objectKind").textContent = "IMPORTED / GLB";
+        $("objectDescription").textContent = "Bu nesne, yerel GLB dosyasından yüklendi. Parça ağacı kaynak dosyada ayrı mesh olarak tanımlanmış bileşenleri listeler; her birini seçebilir ve patlatılmış görünümde ayırabilirsin. Otomatik parça algılama, tek bir bütün mesh'i malzeme sınırlarından gerçek mekanik parçalara dönüştürmez.";
+        $("factGeometry").textContent = `${meshNodes.length} mesh · GLB`;
+        $("modelNote").textContent = `${file.name} yüklendi. Döndürmek için sahneyi sürükle; parça listesi kaynak mesh'lerini gösterir.`;
+        renderPartList();
+        selectPart(partRecords[0].id);
+        applyExplode(explodeAmount);
+        applyModelTransform();
+      } catch (error) {
+        console.error("Could not load GLB:", error);
+        $("modelNote").textContent = `3D model yüklenemedi: ${error.message || "dosya bozuk veya uyumsuz."}`;
+      }
+    }
+
+    function resizeScene() {
+      const width = Math.max(1, canvasWrap.clientWidth);
+      const height = Math.max(1, canvasWrap.clientHeight);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      stereoRenderer.setSize(width, height);
+      const ratio = cameraVideo.videoWidth && cameraVideo.videoHeight ? cameraVideo.videoWidth / cameraVideo.videoHeight : 4 / 3;
+      const overlay = $("cameraOverlay");
+      overlay.width = 640;
+      overlay.height = Math.round(640 / ratio);
+    }
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const delta = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      frames++;
+      if (now - lastFpsUpdate > 1200) {
+        const fps = Math.round(frames * 1000 / (now - lastFpsUpdate));
+        $("frameReadout").textContent = `${fps} FPS · GPU`;
+        const currentRatio = renderer.getPixelRatio();
+        const maxRatio = window.innerWidth < 780 ? 1.15 : 1.5;
+        const nextRatio = fps < 42 ? Math.max(0.85, currentRatio - 0.15) : fps > 57 ? Math.min(maxRatio, currentRatio + 0.1) : currentRatio;
+        if (Math.abs(nextRatio - currentRatio) > 0.01) {
+          renderer.setPixelRatio(nextRatio);
+          stereoRenderer.setSize(canvasWrap.clientWidth, canvasWrap.clientHeight);
+        }
+        $("resolutionReadout").textContent = `RENDER · ${Math.round(renderer.getPixelRatio() * 100)}%`;
+        frames = 0;
+        lastFpsUpdate = now;
+      }
+      if (selectedOutline) selectedOutline.update();
+      if (!userDragging && !importedObject) modelRoot.rotation.y += delta * 0.12;
+      stereoRenderer.render(scene, camera, anaglyphMode);
+    }
+
+    function refreshPartSelectionFromCanvas(event) {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(partRecords.map((record) => record.mesh), true);
+      const hit = hits.find((item) => item.object.userData.partId || item.object.parent?.userData.partId);
+      if (hit) selectPart(hit.object.userData.partId || hit.object.parent.userData.partId);
+    }
+
+    canvas.addEventListener("pointerdown", (event) => {
+      userDragging = true;
+      pointerMoved = false;
+      pointerStart = { x: event.clientX, y: event.clientY };
+      lastPointer = { ...pointerStart };
+      canvas.setPointerCapture(event.pointerId);
+    });
+    canvas.addEventListener("pointermove", (event) => {
+      if (!userDragging) return;
+      const dx = event.clientX - lastPointer.x;
+      const dy = event.clientY - lastPointer.y;
+      if (Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 4) pointerMoved = true;
+      if (pointerMoved) {
+        modelRoot.rotation.y += dx * 0.009;
+        modelRoot.rotation.x = THREE.MathUtils.clamp(modelRoot.rotation.x + dy * 0.009, -1.05, 1.05);
+      }
+      lastPointer = { x: event.clientX, y: event.clientY };
+    });
+    canvas.addEventListener("pointerup", (event) => {
+      if (userDragging && !pointerMoved) refreshPartSelectionFromCanvas(event);
+      userDragging = false;
+      if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+    });
+    canvas.addEventListener("pointercancel", () => { userDragging = false; });
+
+    $("scaleControl").addEventListener("input", (event) => {
+      modelScale = Number(event.target.value);
+      applyModelTransform();
+    });
+    $("depthControl").addEventListener("input", (event) => {
+      objectBaseDepth = Number(event.target.value);
+      applyModelTransform();
+    });
+    $("positionControl").addEventListener("input", (event) => {
+      manualX = Number(event.target.value);
+      applyModelTransform();
+    });
+    $("explodeControl").addEventListener("input", (event) => applyExplode(Number(event.target.value)));
+    $("imageButton").addEventListener("click", () => $("imageInput").click());
+    $("modelButton").addEventListener("click", () => $("modelInput").click());
+    $("imageInput").addEventListener("change", (event) => {
+      applyPhoto(event.target.files[0]);
+      event.target.value = "";
+    });
+    $("modelInput").addEventListener("change", (event) => {
+      loadGlb(event.target.files[0]);
+      event.target.value = "";
+    });
+    $("anaglyphButton").addEventListener("click", () => {
+      anaglyphMode = true;
+      $("anaglyphButton").setAttribute("aria-pressed", "true");
+      $("normalButton").setAttribute("aria-pressed", "false");
+      $("renderModeLabel").textContent = "ANAGLİF / KIRMIZI-MAVİ";
+    });
+    $("normalButton").addEventListener("click", () => {
+      anaglyphMode = false;
+      $("anaglyphButton").setAttribute("aria-pressed", "false");
+      $("normalButton").setAttribute("aria-pressed", "true");
+      $("renderModeLabel").textContent = "NORMAL / GÖZLÜKSÜZ";
+    });
+    $("stereoSeparation").addEventListener("input", (event) => {
+      stereoRenderer.stereo.eyeSep = Number(event.target.value);
+      $("stereoSeparationOutput").value = Number(event.target.value).toFixed(3);
+    });
+    $("focusDistance").addEventListener("input", (event) => {
+      camera.focus = Number(event.target.value);
+      $("focusDistanceOutput").value = Number(event.target.value).toFixed(1);
+      camera.updateProjectionMatrix();
+    });
+    $("popoutPreset").addEventListener("click", () => {
+      objectBaseDepth = 2.8;
+      $("depthControl").value = objectBaseDepth;
+      $("stereoSeparation").value = 0.38;
+      stereoRenderer.stereo.eyeSep = 0.38;
+      $("stereoSeparationOutput").value = "0.380";
+      $("focusDistance").value = 12;
+      camera.focus = 12;
+      $("focusDistanceOutput").value = "12.0";
+      camera.updateProjectionMatrix();
+      applyModelTransform();
+    });
+
+    makeCube();
+    applyExplode(0);
+    const resizeObserver = new ResizeObserver(resizeScene);
+    resizeObserver.observe(canvasWrap);
+    window.addEventListener("resize", resizeScene);
+    requestAnimationFrame(animate);
+
+    const profileKey = "form-studio-motion-profile-v1";
+    let motionProfile = null;
+    try {
+      motionProfile = JSON.parse(localStorage.getItem(profileKey) || "null");
+    } catch (error) {
+      console.warn("Saved motion profile could not be read:", error);
+      localStorage.removeItem(profileKey);
+    }
+    const hasValidProfile = (profile) => profile && Number.isFinite(profile.faceCenterX) && Number.isFinite(profile.pinchMin) && Number.isFinite(profile.pinchMax);
+    if (!hasValidProfile(motionProfile)) motionProfile = null;
+    const updateProfileUI = () => {
+      $("profileStatus").textContent = motionProfile ? "Kalibre edildi · bu cihazda" : "Kalibrasyon bekliyor";
+      $("profileLight").className = `status-light${motionProfile ? " ready" : ""}`;
+    };
+    updateProfileUI();
+
+    let cameraStream = null;
+    let visionWorker = null;
+    let workerReady = false;
+    let frameBusy = false;
+    let frameLoop = 0;
+    let lastDetectionAt = 0;
+    let latestVision = null;
+    let faceHistory = [];
+    let calibrationStep = 0;
+    let calibrationRecording = null;
+    let calibrationSamples = [];
+    let calibrationTimer = 0;
+    let calibrationFaceCenter = null;
+    let calibrationBodyCenter = null;
+    let calibrationHeadSpan = null;
+    let calibrationPinchRange = null;
+    let cameraStarting = false;
+    let rejectWorkerStartup = null;
+
+    async function refreshCameraDevices() {
+      if (!navigator.mediaDevices?.enumerateDevices) return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cameraDevices = devices.filter((device) => device.kind === "videoinput");
+        const select = $("cameraDevice");
+        const current = select.value;
+        select.replaceChildren(new Option("Tarayıcının varsayılan kamerası", ""));
+        cameraDevices.forEach((device, index) => select.add(new Option(device.label || `Kamera ${index + 1}`, device.deviceId)));
+        if (cameraDevices.some((device) => device.deviceId === current)) select.value = current;
+        else if (cameraStream) {
+          const activeId = cameraStream.getVideoTracks()[0]?.getSettings().deviceId;
+          if (activeId) select.value = activeId;
+        }
+      } catch (error) {
+        console.warn("Camera devices could not be enumerated:", error);
+      }
+    }
+
+    function setCameraStatus(message, state = "") {
+      const status = $("cameraStatus");
+      status.textContent = message;
+      status.classList.remove("error", "live", "loading");
+      if (state) status.classList.add(state);
+      $("cameraReadout").textContent = state === "live" ? "CAMERA / ACTIVE" : state === "loading" ? "CAMERA / LOADING" : cameraStream ? "CAMERA / ACTIVE" : "CAMERA / STANDBY";
+    }
+
+    function setTrackingDot(id, active) {
+      $(id).classList.toggle("active", active);
+    }
+
+    function drawCameraOverlay(result) {
+      const overlay = $("cameraOverlay");
+      const context = overlay.getContext("2d");
+      context.clearRect(0, 0, overlay.width, overlay.height);
+      const point = (item, color, radius) => {
+        if (!item) return;
+        context.beginPath();
+        context.arc(item.x * overlay.width, item.y * overlay.height, radius, 0, Math.PI * 2);
+        context.fillStyle = color;
+        context.shadowBlur = 10;
+        context.shadowColor = color;
+        context.fill();
+      };
+      if (result.face && result.body) {
+        context.beginPath();
+        context.moveTo(result.face.x * overlay.width, result.face.y * overlay.height);
+        context.lineTo(result.body.x * overlay.width, result.body.y * overlay.height);
+        context.strokeStyle = "rgba(112,244,227,.75)";
+        context.lineWidth = 1.5;
+        context.stroke();
+      }
+      point(result.body, "#75b5ff", 4);
+      point(result.face, "#73f3e1", 4);
+      if (result.hand) point(result.hand, "#ff7180", 4);
+    }
+
+    function updateVision(result) {
+      latestVision = result;
+      frameBusy = false;
+      if (result.face) {
+        faceHistory.push(result.face);
+        if (faceHistory.length > 40) faceHistory.shift();
+      }
+      if (calibrationRecording) calibrationSamples.push(result);
+      setTrackingDot("faceDot", Boolean(result.face));
+      setTrackingDot("handDot", Boolean(result.hand));
+      setTrackingDot("bodyDot", Boolean(result.body));
+      drawCameraOverlay(result);
+      const detected = [
+        result.face ? "YÜZ" : null,
+        result.hand ? "EL" : null,
+        result.body ? "GÖVDE" : null
+      ].filter(Boolean);
+      $("trackingReadout").textContent = detected.length ? `${detected.join(" · ")} ALGILANDI` : "YÜZ · EL · GÖVDE ARANIYOR";
+      if (result.face || (result.body && motionProfile)) {
+        const cameraEnabled = $("headParallaxToggle").checked && motionProfile;
+        if (cameraEnabled) {
+          const sensitivity = Number($("headSensitivity").value);
+          const headRangeFactor = motionProfile.headSpanX ? 0.18 / motionProfile.headSpanX : 1;
+          const xDelta = result.face
+            ? motionProfile.faceCenterX - result.face.x
+            : ((motionProfile.bodyCenterX ?? 0.5) - result.body.x) * 0.45;
+          const yDelta = result.face
+            ? result.face.y - (motionProfile.faceCenterY ?? 0.5)
+            : (result.body.y - (motionProfile.bodyCenterY ?? 0.5)) * 0.45;
+          const yawDelta = result.face ? result.face.yaw - (motionProfile.headYawCenter ?? 0) : 0;
+          const pitchDelta = result.face ? result.face.pitch - (motionProfile.headPitchCenter ?? 0) : 0;
+          const deltaX = xDelta * sensitivity * headRangeFactor + yawDelta * 0.34;
+          const deltaY = yDelta * sensitivity * 0.65 + pitchDelta * 0.08;
+          camera.position.x += (THREE.MathUtils.clamp(deltaX, -0.9, 0.9) - camera.position.x) * 0.16;
+          camera.position.y += (THREE.MathUtils.clamp(1.1 + deltaY, 0.3, 1.9) - camera.position.y) * 0.16;
+          camera.lookAt(0, 0, 0);
+          const roll = result.face
+            ? THREE.MathUtils.clamp(-(result.face.roll - (motionProfile.headRollCenter ?? 0)) * 0.18, -0.12, 0.12)
+            : 0;
+          camera.rotation.z += (roll - camera.rotation.z) * 0.12;
+        } else {
+          camera.position.x *= 0.88;
+          camera.position.y += (1.1 - camera.position.y) * 0.12;
+          camera.lookAt(0, 0, 0);
+          camera.rotation.z *= 0.88;
+        }
+      }
+      if (result.hand && !userDragging) {
+        const minPinch = motionProfile?.pinchMin ?? 0.16;
+        const maxPinch = motionProfile?.pinchMax ?? 1.05;
+        const handOpen = THREE.MathUtils.clamp((result.hand.pinch - minPinch) / Math.max(0.2, maxPinch - minPinch), 0, 1);
+        const nextScale = 0.62 + handOpen * 0.96;
+        const mirroredX = 1 - result.hand.x;
+        const nextX = (mirroredX - 0.5) * 2.3;
+        modelScale += (nextScale - modelScale) * 0.22;
+        manualX += (THREE.MathUtils.clamp(nextX, -1.3, 1.3) - manualX) * 0.2;
+        $("scaleControl").value = modelScale.toFixed(2);
+        $("positionControl").value = manualX.toFixed(2);
+        applyModelTransform();
+      }
+      if (result.face || result.hand || result.body) {
+        setCameraStatus("Yüz, el ve gövde takibi açık. Kareler bu cihazda işleniyor.", "live");
+      }
+      if (calibrationRecording) updateCalibrationProgress();
+    }
+
+    function handleWorkerMessage(event) {
+      const message = event.data;
+      if (message.type === "ready") {
+        workerReady = true;
+        $("systemLabel").textContent = "LOCAL VISION READY";
+        $("systemLight").className = "status-light live";
+        setCameraStatus("Yerel yüz, el ve gövde modelleri hazır. Hareket testi yapabilir veya sahneyi kontrol edebilirsin.", "live");
+        refreshCameraDevices();
+        startFramePump();
+      } else if (message.type === "performance-warning") {
+        setCameraStatus(message.message, "loading");
+      } else if (message.type === "result") {
+        updateVision(message);
+      } else if (message.type === "error") {
+        frameBusy = false;
+        if (!workerReady) {
+          setCameraStatus(`Algılama başlatılamadı: ${message.message}`, "error");
+        } else {
+          setCameraStatus(`Kamera analizi durdu: ${message.message}`, "error");
+        }
+        stopCamera("", false);
+      }
+    }
+
+    function captureResolution() {
+      const preset = $("resolutionPreset").value;
+      const sizes = {
+        auto: [3840, 2160],
+        2160: [3840, 2160],
+        1440: [2560, 1440],
+        1080: [1920, 1080],
+        720: [1280, 720],
+        480: [854, 480]
+      };
+      const [width, height] = sizes[preset] || sizes.auto;
+      const constraints = {
+        width: { ideal: width },
+        height: { ideal: height },
+        frameRate: { ideal: 30, max: 60 }
+      };
+      const deviceId = $("cameraDevice").value;
+      if (deviceId) constraints.deviceId = { exact: deviceId };
+      else constraints.facingMode = "user";
+      return constraints;
+    }
+
+    async function startCamera() {
+      if (cameraStream) return true;
+      if (cameraStarting) return false;
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setCameraStatus("Bu tarayıcı kamera erişimini desteklemiyor. Manuel 3D kontrolleri kullanılabilir.", "error");
+        return false;
+      }
+      cameraStarting = true;
+      $("cameraStart").disabled = true;
+      $("calibrationStart").disabled = true;
+      $("systemLabel").textContent = "CAMERA PERMISSION";
+      $("systemLight").className = "status-light busy";
+      setCameraStatus("Kamera izni isteniyor. İzin yalnızca bu düğmeye bastığında kullanılır.", "loading");
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: captureResolution(), audio: false });
+        $("cameraVideo").srcObject = cameraStream;
+        await $("cameraVideo").play();
+        document.body.classList.add("camera-active");
+        $("cameraStart").hidden = true;
+        $("cameraStop").hidden = false;
+        const actual = cameraStream.getVideoTracks()[0]?.getSettings();
+        if (actual?.width && actual?.height) $("captureReadout").textContent = `CAMERA · ${actual.width} × ${actual.height}`;
+        resizeScene();
+        await refreshCameraDevices();
+        if (!("Worker" in window) || !("createImageBitmap" in window)) throw new Error("Bu tarayıcı yerel kamera iş parçacığını desteklemiyor.");
+        visionWorker = new Worker(new URL("./vision-worker.js", import.meta.url));
+        visionWorker.onmessage = handleWorkerMessage;
+        visionWorker.onerror = (error) => {
+          console.error("Vision worker failed:", error);
+          setCameraStatus("Kamera takip işçisi başlatılamadı. Manuel kontroller kullanılabilir.", "error");
+          if (rejectWorkerStartup) {
+            rejectWorkerStartup(new Error("Kamera takip işçisi başlatılamadı."));
+            rejectWorkerStartup = null;
+          }
+          stopCamera("", false);
+        };
+        const ready = new Promise((resolve, reject) => {
+          rejectWorkerStartup = reject;
+          const timeout = setTimeout(() => reject(new Error("Yerel görme modelleri zamanında yüklenemedi. İnternet bağlantını kontrol et.")), 90000);
+          const previousHandler = visionWorker.onmessage;
+          visionWorker.onmessage = (event) => {
+            previousHandler(event);
+            if (event.data.type === "ready") {
+              clearTimeout(timeout);
+              rejectWorkerStartup = null;
+              resolve();
+            } else if (event.data.type === "error" && !workerReady) {
+              clearTimeout(timeout);
+              rejectWorkerStartup = null;
+              reject(new Error(event.data.message));
+            }
+          };
+        });
+        setCameraStatus("Yüz, el ve gövde modelleri hazırlanıyor. İlk açılışta indirme sürebilir.", "loading");
+        visionWorker.postMessage({ type: "initialize" });
+        await ready;
+        $("cameraStart").hidden = true;
+        $("cameraStop").hidden = false;
+        return true;
+      } catch (error) {
+        rejectWorkerStartup = null;
+        if (error.name === "AbortError") return false;
+        console.error("Camera startup failed:", error);
+        const message = error.name === "NotAllowedError"
+          ? "Kamera izni verilmedi. Tarayıcı ayarlarından izin verebilir veya kamerayı kullanmadan devam edebilirsin."
+          : error.name === "NotFoundError"
+            ? "Kamera bulunamadı. Manuel kontrollerle devam edebilirsin."
+            : error.message || "Kamera başlatılamadı.";
+        setCameraStatus(message, "error");
+        stopCamera("", false);
+        return false;
+      } finally {
+        cameraStarting = false;
+        $("cameraStart").disabled = false;
+        $("calibrationStart").disabled = false;
+      }
+    }
+
+    function startFramePump() {
+      const video = $("cameraVideo");
+      const scratch = document.createElement("canvas");
+      const context = scratch.getContext("2d", { alpha: false, desynchronized: true });
+      const pump = async (now) => {
+        frameLoop = requestAnimationFrame(pump);
+        const rate = Number($("trackingRate").value);
+        if (!workerReady || !cameraStream || frameBusy || now - lastDetectionAt < 1000 / rate || video.readyState < 2) return;
+        lastDetectionAt = now;
+        frameBusy = true;
+        const sourceWidth = video.videoWidth || 640;
+        const sourceHeight = video.videoHeight || 480;
+        const scale = Math.min(1, 640 / sourceWidth);
+        const frameWidth = Math.max(1, Math.round(sourceWidth * scale));
+        const frameHeight = Math.max(1, Math.round(sourceHeight * scale));
+        if (scratch.width !== frameWidth || scratch.height !== frameHeight) {
+          scratch.width = frameWidth;
+          scratch.height = frameHeight;
+        }
+        context.drawImage(video, 0, 0, scratch.width, scratch.height);
+        try {
+          const bitmap = await createImageBitmap(scratch);
+          if (!visionWorker || !workerReady) {
+            bitmap.close();
+            frameBusy = false;
+            return;
+          }
+          visionWorker.postMessage({ type: "frame", image: bitmap, timestamp: now }, [bitmap]);
+        } catch (error) {
+          frameBusy = false;
+          setCameraStatus(`Kamera karesi hazırlanamadı: ${error.message}`, "error");
+        }
+      };
+      cancelAnimationFrame(frameLoop);
+      frameLoop = requestAnimationFrame(pump);
+    }
+
+    function stopCamera(message, updateStatus = true, statusState = "") {
+      if (rejectWorkerStartup) {
+        const reject = rejectWorkerStartup;
+        rejectWorkerStartup = null;
+        const error = new Error("Kamera kurulumu durduruldu.");
+        error.name = "AbortError";
+        reject(error);
+      }
+      cancelAnimationFrame(frameLoop);
+      frameLoop = 0;
+      frameBusy = false;
+      workerReady = false;
+      if (visionWorker) {
+        visionWorker.terminate();
+        visionWorker = null;
+      }
+      if (cameraStream) cameraStream.getTracks().forEach((track) => track.stop());
+      cameraStream = null;
+      $("cameraVideo").srcObject = null;
+      document.body.classList.remove("camera-active");
+      $("cameraStart").hidden = false;
+      $("cameraStop").hidden = true;
+      $("cameraStart").disabled = false;
+      $("calibrationStart").disabled = false;
+      ["faceDot", "handDot", "bodyDot"].forEach((id) => setTrackingDot(id, false));
+      $("trackingReadout").textContent = "EL · YÜZ · GÖVDE BEKLEMEDE";
+      $("cameraReadout").textContent = "CAMERA / STANDBY";
+      $("captureReadout").textContent = "CAMERA · WAITING";
+      $("systemLabel").textContent = "STEREO ENGINE READY";
+      $("systemLight").className = "status-light ready";
+      const context = $("cameraOverlay").getContext("2d");
+      context.clearRect(0, 0, $("cameraOverlay").width, $("cameraOverlay").height);
+      if (message && updateStatus) setCameraStatus(message, statusState);
+      else if (!message && updateStatus) setCameraStatus("Kamera kapalı. Stereoskopik 3D sahne kameradan bağımsız kullanılabilir.");
+    }
+
+    $("cameraStart").addEventListener("click", startCamera);
+    $("cameraStop").addEventListener("click", () => stopCamera("Kamera kapatıldı. Profil ve 3D sahne bu cihazda kaldı."));
+    $("settingsOpen").addEventListener("click", () => $("settingsDialog").showModal());
+    $("settingsClose").addEventListener("click", () => $("settingsDialog").close());
+    $("settingsDone").addEventListener("click", () => $("settingsDialog").close());
+    $("settingsDialog").addEventListener("click", (event) => {
+      if (event.target === $("settingsDialog")) $("settingsDialog").close();
+    });
+    $("cameraPreviewToggle").addEventListener("change", (event) => {
+      $("cameraMonitor").style.visibility = event.target.checked ? "visible" : "hidden";
+    });
+
+    function saveMotionProfile(profile) {
+      motionProfile = profile;
+      localStorage.setItem(profileKey, JSON.stringify(profile));
+      updateProfileUI();
+    }
+
+    function setCalibrationMessage(message, error = false) {
+      const element = $("calibrationMessage");
+      element.textContent = message;
+      element.classList.toggle("error", error);
+    }
+
+    function renderCalibrationStep() {
+      const titles = ["Yüzünü merkeze al", "Baş hareketini ölç", "El açıklığını ölç"];
+      const instructions = [
+        "Kameraya bak, küçük önizlemede yüzün görünsün. Rahat ve doğal duruşundayken yüz merkezini kaydet.",
+        "Başını yavaşça sağa ve sola çevir. 4 saniye boyunca yüz konum aralığını ölçeceğiz; kameraya yaklaşmana gerek yok.",
+        "Elini kameraya göster. Başparmak ve işaret parmağını kapatıp aç; 4 saniye boyunca rahat hareket aralığını ölçeceğiz."
+      ];
+      $("calibrationTitle").textContent = titles[calibrationStep];
+      $("calibrationInstruction").textContent = instructions[calibrationStep];
+      $("calibrationAction").textContent = calibrationStep === 0 ? "Merkezimi kaydet" : calibrationRecording ? "Ölçülüyor…" : "4 saniyelik testi başlat";
+      $("calibrationAction").disabled = Boolean(calibrationRecording);
+      for (let index = 0; index < 3; index++) {
+        $("stepBar" + (index + 1)).classList.toggle("active", index === calibrationStep);
+        $("stepBar" + (index + 1)).classList.toggle("done", index < calibrationStep);
+      }
+      $("calibrationProgress").style.width = calibrationStep === 0 ? "0%" : "100%";
+    }
+
+    async function openCalibration() {
+      if (!cameraStream) {
+        const started = await startCamera();
+        if (!started) return;
+      }
+      calibrationStep = 0;
+      calibrationRecording = null;
+      calibrationSamples = [];
+      calibrationFaceCenter = null;
+      calibrationBodyCenter = null;
+      calibrationHeadSpan = null;
+      calibrationPinchRange = null;
+      renderCalibrationStep();
+      setCalibrationMessage(latestVision?.face ? "Yüz algılandı; merkez kaydına hazırsın." : "Yüz algılama gelene kadar kameraya bak.");
+      $("calibrationDialog").showModal();
+    }
+    $("calibrationStart").addEventListener("click", openCalibration);
+
+    function startCalibrationRecording(kind) {
+      calibrationRecording = kind;
+      calibrationSamples = [];
+      renderCalibrationStep();
+      const start = performance.now();
+      setCalibrationMessage("Hareketi sürdür…");
+      $("calibrationProgress").style.width = "0%";
+      calibrationTimer = setInterval(() => {
+        const progress = Math.min(100, ((performance.now() - start) / 4000) * 100);
+        $("calibrationProgress").style.width = `${progress}%`;
+        if (progress >= 100) finishCalibrationRecording(kind);
+      }, 80);
+    }
+
+    function updateCalibrationProgress() {
+      if (!calibrationRecording || !calibrationSamples.length) return;
+      const sample = calibrationSamples[calibrationSamples.length - 1];
+      const value = calibrationRecording === "head" ? sample.face?.x : sample.hand?.pinch;
+      if (Number.isFinite(value)) setCalibrationMessage(calibrationRecording === "head" ? "Başını yavaşça sağa ve sola hareket ettir…" : "Parmaklarını kapatıp açmaya devam et…");
+    }
+
+    function finishCalibrationRecording(kind) {
+      clearInterval(calibrationTimer);
+      calibrationTimer = 0;
+      calibrationRecording = null;
+      const values = calibrationSamples
+        .map((sample) => kind === "head" ? sample.face?.x : sample.hand?.pinch)
+        .filter(Number.isFinite);
+      if (values.length < 5) {
+        setCalibrationMessage(kind === "head" ? "Yüz yeterince izlenemedi. Daha aydınlık bir yerde tekrar dene." : "El görünmedi. Elini kameraya gösterip tekrar dene.", true);
+        renderCalibrationStep();
+        $("calibrationAction").textContent = "Tekrar dene";
+        return;
+      }
+      const low = Math.min(...values);
+      const high = Math.max(...values);
+      if (kind === "head") {
+        if (high - low < 0.035) {
+          setCalibrationMessage("Hareket aralığı çok küçük kaldı. Başını biraz daha sağa-sola çevirip tekrarla.", true);
+          renderCalibrationStep();
+          $("calibrationAction").textContent = "Tekrar dene";
+          return;
+        }
+        calibrationHeadSpan = high - low;
+        calibrationStep = 2;
+        setCalibrationMessage("Baş hareketi kaydedildi. Şimdi el açıklığını ölçelim.");
+      } else {
+        if (high - low < 0.16) {
+          setCalibrationMessage("Parmak açıklığı yeterince değişmedi. Başparmakla işaret parmağını kapatıp açarak tekrarla.", true);
+          renderCalibrationStep();
+          $("calibrationAction").textContent = "Tekrar dene";
+          return;
+        }
+        calibrationPinchRange = { min: low, max: high };
+        const profile = {
+          faceCenterX: calibrationFaceCenter.x,
+          faceCenterY: calibrationFaceCenter.y,
+          bodyCenterX: calibrationBodyCenter?.x ?? 0.5,
+          bodyCenterY: calibrationBodyCenter?.y ?? 0.5,
+          headYawCenter: calibrationFaceCenter.yaw,
+          headPitchCenter: calibrationFaceCenter.pitch,
+          headRollCenter: calibrationFaceCenter.roll,
+          headSpanX: calibrationHeadSpan,
+          pinchMin: calibrationPinchRange.min,
+          pinchMax: calibrationPinchRange.max,
+          calibratedAt: new Date().toISOString(),
+          schema: 1
+        };
+        saveMotionProfile(profile);
+        $("calibrationTitle").textContent = "Profilin hazır";
+        $("calibrationInstruction").textContent = "Yüz referansı, baş hareket aralığı ve el açıklığı bu cihazda saklandı. Kamera görüntüsü veya biyometrik görüntü kaydedilmedi.";
+        calibrationStep = 3;
+        $("calibrationAction").textContent = "Tamam";
+        setCalibrationMessage("Kalibrasyon tamamlandı. Baş hareketin bakış açısını, elin nesneyi kontrol eder.");
+        for (let index = 1; index <= 3; index++) $("stepBar" + index).classList.add("done");
+        $("calibrationProgress").style.width = "100%";
+        return;
+      }
+      renderCalibrationStep();
+    }
+
+    $("calibrationAction").addEventListener("click", () => {
+      if (calibrationStep >= 3) {
+        $("calibrationDialog").close();
+      } else if (calibrationStep === 0) {
+        if (!latestVision?.face) {
+          setCalibrationMessage("Yüz algılanmıyor. Işığa dön, yüzünü kadraja al ve tekrar dene.", true);
+          return;
+        }
+        const samples = faceHistory.slice(-12);
+        const mean = (key) => samples.reduce((sum, item) => sum + (item[key] ?? 0), 0) / samples.length;
+        calibrationFaceCenter = { x: mean("x"), y: mean("y"), yaw: mean("yaw"), pitch: mean("pitch"), roll: mean("roll") };
+        calibrationBodyCenter = latestVision.body ? { x: latestVision.body.x, y: latestVision.body.y } : null;
+        calibrationStep = 1;
+        setCalibrationMessage("Yüz merkezi kaydedildi. Başını iki yana hareket ettir.");
+        renderCalibrationStep();
+      } else if (!calibrationRecording) {
+        startCalibrationRecording(calibrationStep === 1 ? "head" : "hand");
+      }
+    });
+    $("calibrationCancel").addEventListener("click", () => $("calibrationDialog").close());
+    $("calibrationClose").addEventListener("click", () => $("calibrationDialog").close());
+    $("calibrationDialog").addEventListener("close", () => {
+      clearInterval(calibrationTimer);
+      calibrationTimer = 0;
+      calibrationRecording = null;
+      $("calibrationAction").disabled = false;
+    });
+
+    $("clearProfile").addEventListener("click", () => {
+      localStorage.removeItem(profileKey);
+      motionProfile = null;
+      updateProfileUI();
+      setCameraStatus("Hareket profili bu cihazdan silindi.");
+    });
+    $("headSensitivity").addEventListener("input", (event) => {
+      $("headSensitivityOutput").value = Number(event.target.value).toFixed(1);
+    });
+
+    async function restartCamera() {
+      if (!cameraStream) return;
+      stopCamera();
+      await startCamera();
+    }
+    $("cameraDevice").addEventListener("change", restartCamera);
+    $("resolutionPreset").addEventListener("change", restartCamera);
+
+    window.addEventListener("pagehide", () => {
+      stopCamera("", false);
+      disposePhoto();
+      resizeObserver.disconnect();
+      stereoRenderer.dispose();
+      renderer.dispose();
+    });
+  </script>
+</body>
+</html>
